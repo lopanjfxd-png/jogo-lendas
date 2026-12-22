@@ -1,1 +1,36 @@
-{"start":{"id":"start","name":"Vila do Crepúsculo","width":32,"height":24,"tileSize":32,"spawn":{"x":480,"y":384},"huntZone":{"x":18,"y":5,"width":12,"height":14},"npc":{"id":"herbalist","name":"Curandeira","x":7,"y":8}}}
+{
+  "tileSize": 32,
+  "startMap": "twilight_village",
+  "maps": {
+    "twilight_village": {
+      "name": "Vila do Crepúsculo",
+      "width": 40,
+      "height": 30,
+      "kind": "town",
+      "spawn": {"x": 12, "y": 15},
+      "paths": [{"x": 0, "y": 14, "width": 40, "height": 3}, {"x": 10, "y": 0, "width": 3, "height": 30}],
+      "buildings": [
+        {"x": 4, "y": 5, "width": 6, "height": 5, "type": "house"},
+        {"x": 18, "y": 4, "width": 7, "height": 6, "type": "inn"},
+        {"x": 28, "y": 18, "width": 7, "height": 6, "type": "shop"}
+      ],
+      "trees": [{"x": 2, "y": 2}, {"x": 14, "y": 3}, {"x": 31, "y": 5}, {"x": 36, "y": 9}, {"x": 3, "y": 24}, {"x": 8, "y": 27}, {"x": 17, "y": 25}, {"x": 25, "y": 27}, {"x": 37, "y": 27}, {"x": 36, "y": 13}],
+      "npc": [{"id": "herbalist", "name": "Curandeira", "x": 13, "y": 12}],
+      "monsters": [{"id": "rat", "x": 7, "y": 19}, {"id": "rat", "x": 16, "y": 20}, {"id": "slime", "x": 23, "y": 12}],
+      "stairs": [{"x": 35, "y": 15, "to": "ashen_cave", "toX": 3, "toY": 3, "label": "Entrada da caverna"}]
+    },
+    "ashen_cave": {
+      "name": "Caverna das Cinzas",
+      "width": 28,
+      "height": 22,
+      "kind": "cave",
+      "spawn": {"x": 3, "y": 3},
+      "paths": [],
+      "buildings": [],
+      "trees": [],
+      "npc": [],
+      "monsters": [{"id": "rat", "x": 8, "y": 6}, {"id": "slime", "x": 12, "y": 9}, {"id": "wolf", "x": 18, "y": 14}, {"id": "wolf", "x": 21, "y": 8}],
+      "stairs": [{"x": 3, "y": 3, "to": "twilight_village", "toX": 34, "toY": 15, "label": "Saída da caverna"}]
+    }
+  }
+}
