@@ -1,0 +1,1 @@
+[{"id":"health_potion","name":"Poção de Vida","type":"consumable","heal":35},{"id":"mana_potion","name":"Poção de Mana","type":"consumable","mana":25},{"id":"rat_tail","name":"Cauda de rato","type":"loot"},{"id":"slime_gel","name":"Gel de gosma","type":"loot"},{"id":"wolf_pelt","name":"Pele de lobo","type":"loot"}]
