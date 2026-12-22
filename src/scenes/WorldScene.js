@@ -3,25 +3,345 @@ import monsters from '../data/monsters.json';
 import items from '../data/items.json';
 import quests from '../data/quests.json';
 import mapData from '../data/maps.json';
-const TILE=32,W=mapData.start.width*TILE,H=mapData.start.height*TILE;
-export class WorldScene extends Phaser.Scene{
- constructor(){super('world');this.p={x:480,y:384,hp:100,maxHp:100,mana:60,maxMana:60,xp:0,level:1};this.bag=[{id:'health_potion',count:3},{id:'mana_potion',count:2}];this.kills={};this.quest=false;this.done=false;this.panel='';this.target=null;this.jv={x:0,y:0};}
- create(){this.world();this.hero=this.actor(480,384,0x30475b,'Médico da Peste');this.foes=[];[[620,190,0],[690,250,0],[770,320,1],[850,390,1],[730,500,2],[900,560,2],[580,560,0]].forEach(a=>this.spawn(...a));this.npc=this.actor(260,260,0xc6a36d,'Curandeira');this.npc.kind='npc';this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys('W,A,S,D,SPACE,I,B,ONE,TWO');this.input.on('pointerdown',p=>{if(p.y>this.scale.height-100)return;const o=this.at(p.worldX,p.worldY);if(o?.kind==='monster'){this.target=o;this.msg=o.data.name;}else if(o?.kind==='npc')this.talk();else this.dest={x:p.worldX,y:p.worldY};this.hud();});this.cameras.main.setBounds(0,0,W,H).startFollow(this.hero,true,.12,.12).setZoom(Math.min(1.3,Math.max(.8,this.scale.width/850)));this.ui();this.load();this.hud();this.events.once('shutdown',()=>this.save());}
- world(){const g=this.add.graphics();g.fillStyle(0x355b43).fillRect(0,0,W,H);for(let y=0;y<24;y++)for(let x=0;x<32;x++){g.fillStyle((x*7+y*13)%9===0?0x416b4c:0x385f43).fillRect(x*32,y*32,31,31);}g.fillStyle(0x9b8259).fillRect(0,320,W,96).fillRect(256,0,96,H).fillRect(256,256,288,224);[[2,2,0x8a5542],[13,2,0x76503f],[2,15,0x785a43],[13,16,0x8b6048]].forEach(([x,y,c])=>{g.fillStyle(0x49382f).fillRect(x*32,y*32,160,128);g.fillStyle(c).fillTriangle(x*32-5,y*32+12,x*32+80,y*32-25,x*32+165,y*32+12);g.fillStyle(0x35251e).fillRect((x+2)*32,(y+2)*32,32,64);});[[1,2],[1,5],[4,21],[17,2],[20,3],[25,2],[29,4],[28,19],[22,21],[3,20]].forEach(([x,y])=>{g.fillStyle(0x49382b).fillRect(x*32+13,y*32+18,7,13);g.fillStyle(0x21482f).fillCircle(x*32+16,y*32+12,15);});}
- actor(x,y,color,label){const c=this.add.container(x,y);const g=this.add.graphics();g.fillStyle(0x171b1a).fillCircle(0,0,12);g.fillStyle(color).fillRoundedRect(-9,-12,18,22,4);g.fillStyle(0xd8c8a6).fillCircle(0,-14,7);g.fillStyle(0x24211e).fillTriangle(-8,-17,8,-17,0,-27);c.add(g);c.add(this.add.text(0,18,label,{fontSize:'10px',color:'#fff',backgroundColor:'#172018cc',padding:2}).setOrigin(.5,0));c.kind='actor';return c;}
- spawn(x,y,i){const d=monsters[i],c=this.actor(x,y,[0x9a8870,0x68a45a,0x777b82][i],d.name);c.kind='monster';c.data={...d,hp:d.hp,maxHp:d.hp,last:0};c.setDepth(y);this.foes.push(c);}
- at(x,y){return [...this.foes,this.npc].find(o=>o.active&&Phaser.Math.Distance.Between(x,y,o.x,o.y)<29);}
- ui(){this.hudbox=this.add.container(0,0).setScrollFactor(0).setDepth(1000);this.bg=this.add.graphics();this.hudbox.add(this.bg);this.info=this.add.text(10,8,'',{fontSize:'13px',color:'#fff',fontStyle:'bold'});this.hudbox.add(this.info);this.msgText=this.add.text(10,43,'',{fontSize:'12px',color:'#f0d69c'});this.hudbox.add(this.msgText);this.panelText=this.add.text(10,66,'',{fontSize:'12px',color:'#fff',backgroundColor:'#17221ddd',padding:8});this.hudbox.add(this.panelText);this.btn=[];[['ATACAR',()=>this.attack()],['MAGIA',()=>this.spell()],['POÇÃO',()=>this.potion()],['BOLSA',()=>this.toggle('Inventário')],['BATALHA',()=>this.toggle('Batalha')],['MISSÃO',()=>this.toggle('Missão')]].forEach(([s,f])=>{const b=this.add.text(0,0,s,{fontSize:'11px',color:'#fff',backgroundColor:'#4a6047',padding:{x:8,y:10}}).setOrigin(.5).setScrollFactor(0).setDepth(1001).setInteractive();b.on('pointerdown',f);this.btn.push(b);});this.joy=this.add.circle(0,0,38,0x17212a,.6).setScrollFactor(0).setDepth(1001).setStrokeStyle(2,0xb9c5ae).setInteractive();this.dot=this.add.circle(0,0,13,0xd9dfd0).setScrollFactor(0).setDepth(1002);this.joy.on('pointerdown',p=>{this.jid=p.id;this.jmove(p);});this.input.on('pointermove',p=>{if(this.jid===p.id)this.jmove(p);});this.input.on('pointerup',p=>{if(this.jid===p.id){this.jid=null;this.jv={x:0,y:0};this.dot.setPosition(this.joy.x,this.joy.y);}});this.scale.on('resize',()=>this.layout());this.layout();}
- layout(){const w=this.scale.width,h=this.scale.height;this.bg.clear().fillStyle(0x101820,.94).fillRect(0,0,w,62).fillRect(0,h-86,w,86);this.joy.setPosition(60,h-44);this.dot.setPosition(60,h-44);this.btn.forEach((b,i)=>b.setPosition(w*(.28+i*.12),h-43));}
- jmove(p){const dx=p.x-this.joy.x,dy=p.y-this.joy.y,l=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,38/l);this.dot.setPosition(this.joy.x+dx*k,this.joy.y+dy*k);this.jv={x:dx/l,y:dy/l};}
- toggle(p){this.panel=this.panel===p?'':p;this.hud();}
- hud(){this.info.setText(`LV ${this.p.level}  VIDA ${this.p.hp}/${this.p.maxHp}  MANA ${this.p.mana}/${this.p.maxMana}  XP ${this.p.xp}`);this.msgText.setText(this.target?.active?`Alvo: ${this.target.data.name} HP ${this.target.data.hp}/${this.target.data.maxHp}`:this.msg||'Explore a vila. Fale com a Curandeira.');let s='';if(this.panel==='Inventário')s='MOCHILA\\n'+this.bag.map(a=>(items.find(i=>i.id===a.id)?.name||a.id)+' x'+a.count).join('\\n');if(this.panel==='Batalha')s='CRIATURAS\\n'+this.foes.filter(e=>e.active).map(e=>e.data.name).join(' • ');if(this.panel==='Missão')s=this.done?'MISSÃO CONCLUÍDA':this.quest?'Derrote 3 Ratos Sombrios.\\nProgresso: '+(this.kills.rat||0)+'/3':'Fale com a Curandeira para aceitar.';this.panelText.setText(s);this.panelText.setVisible(!!s);}
- talk(){if(!this.quest){this.quest=true;this.msg='Missão aceita: derrote 3 Ratos Sombrios.';}else if(!this.done&&(this.kills.rat||0)>=3){this.done=true;this.p.xp+=40;this.bag[0].count+=2;this.msg='Missão concluída! +40 XP e 2 poções.';}else this.msg=this.done?'Obrigado por ajudar a vila.':'Ratos derrotados: '+(this.kills.rat||0)+'/3';this.panel='Missão';this.hud();this.save();}
- reward(d){this.kills[d.id]=(this.kills[d.id]||0)+1;this.p.xp+=d.xp;d.loot.forEach(l=>{if(Math.random()<l.chance){const a=this.bag.find(i=>i.id===l.itemId);a?a.count++:this.bag.push({id:l.itemId,count:1});}});if(this.p.xp>=this.p.level*50){this.p.xp-=this.p.level*50;this.p.level++;this.p.maxHp+=10;this.p.hp=this.p.maxHp;this.p.maxMana+=5;this.p.mana=this.p.maxMana;this.msg='Você alcançou o nível '+this.p.level+'!';}else this.msg=d.name+' derrotado. +'+d.xp+' XP.';}
- attack(){const e=this.target;if(!e?.active){this.msg='Selecione uma criatura.';this.hud();return;}if(Phaser.Math.Distance.Between(this.hero.x,this.hero.y,e.x,e.y)>68){this.dest={x:e.x,y:e.y};this.msg='Aproxime-se do alvo.';this.hud();return;}if(this.time.now-(this.lastAttack||0)<600)return;this.lastAttack=this.time.now;e.data.hp-=12;if(e.data.hp<=0){this.reward(e.data);e.destroy();this.target=null;}this.hud();this.save();}
- spell(){const e=this.target;if(this.p.mana<12){this.msg='Mana insuficiente.';this.hud();return;}if(!e?.active||Phaser.Math.Distance.Between(this.hero.x,this.hero.y,e.x,e.y)>180){this.msg='Selecione alvo a até 5 tiles.';this.hud();return;}this.p.mana-=12;e.data.hp-=22;if(e.data.hp<=0){this.reward(e.data);e.destroy();this.target=null;}this.msg='Projétil sombrio!';this.hud();this.save();}
- potion(){const a=this.bag.find(i=>i.id==='health_potion'&&i.count);if(a&&this.p.hp<this.p.maxHp){a.count--;this.p.hp=Math.min(this.p.maxHp,this.p.hp+35);this.msg='Poção utilizada.';}else this.msg='Sem poções ou vida cheia.';this.hud();this.save();}
- update(_,dt){const k=this.keys,d=new Phaser.Math.Vector2((k.D.isDown||this.cursors.right.isDown?1:0)-(k.A.isDown||this.cursors.left.isDown?1:0)+this.jv.x,(k.S.isDown||this.cursors.down.isDown?1:0)-(k.W.isDown||this.cursors.up.isDown?1:0)+this.jv.y);if(d.length()){d.normalize();this.hero.x=Phaser.Math.Clamp(this.hero.x+d.x*dt*.15,16,W-16);this.hero.y=Phaser.Math.Clamp(this.hero.y+d.y*dt*.15,16,H-16);this.dest=null;}else if(this.dest){const v=new Phaser.Math.Vector2(this.dest.x-this.hero.x,this.dest.y-this.hero.y);if(v.length()<6)this.dest=null;else{v.normalize();this.hero.x+=v.x*dt*.15;this.hero.y+=v.y*dt*.15;}}this.foes.filter(e=>e.active).forEach(e=>{if(Phaser.Math.Distance.Between(this.hero.x,this.hero.y,e.x,e.y)<34&&this.time.now-e.data.last>1400){e.data.last=this.time.now;this.p.hp=Math.max(0,this.p.hp-e.data.attack);if(!this.p.hp){this.p.hp=this.p.maxHp;this.hero.setPosition(480,384);this.msg='Você foi derrotado e voltou à vila.';}this.hud();}});if(Phaser.Input.Keyboard.JustDown(k.SPACE))this.attack();if(Phaser.Input.Keyboard.JustDown(this.keys.I))this.toggle('Inventário');if(Phaser.Input.Keyboard.JustDown(this.keys.B))this.toggle('Batalha');if(Phaser.Input.Keyboard.JustDown(this.keys.ONE))this.potion();if(Phaser.Input.Keyboard.JustDown(this.keys.TWO))this.spell();this.hero.setDepth(this.hero.y);this.foes.forEach(e=>e.setDepth(e.y));this.npc.setDepth(this.npc.y);this.p.x=this.hero.x;this.p.y=this.hero.y;}
- save(){try{localStorage.setItem('lendas-rpg-save',JSON.stringify({p:this.p,bag:this.bag,kills:this.kills,quest:this.quest,done:this.done}));}catch{}}
- load(){try{const s=JSON.parse(localStorage.getItem('lendas-rpg-save'));if(s){this.p={...this.p,...s.p};this.bag=s.bag||this.bag;this.kills=s.kills||{};this.quest=!!s.quest;this.done=!!s.done;this.hero.setPosition(this.p.x,this.p.y);}}catch{}}
+import progression from '../data/progression.json';
+
+const TILE = mapData.tileSize || 32;
+const SAVE_KEY = 'lendas-rpg-save-v2';
+
+export class WorldScene extends Phaser.Scene {
+  constructor() {
+    super('world');
+    this.player = {x:0,y:0,hp:100,maxHp:100,mana:60,maxMana:60,xp:0,level:1};
+    this.skills = {sword:10,axe:10,club:10,distance:10,shielding:10,magic:0};
+    this.skillTries = {sword:0,axe:0,club:0,distance:0,shielding:0,magic:0};
+    this.bag = [{id:'health_potion',count:3},{id:'mana_potion',count:2}];
+    this.kills = {};
+    this.questAccepted = false;
+    this.questDone = false;
+    this.mapId = mapData.startMap;
+    this.target = null;
+    this.panel = '';
+    this.moveQueue = [];
+    this.moving = false;
+    this.lastAttack = 0;
+    this.lastSave = 0;
+    this.joyVector = {x:0,y:0};
+  }
+
+  create() {
+    this.loadGame();
+    this.makeTextures();
+    this.buildMap(this.mapId);
+    this.createHud();
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,SPACE,I,B,Q,ONE,TWO');
+    this.input.on('pointerdown', p => this.onWorldTap(p));
+    this.scale.on('resize', () => this.layoutHud());
+    this.events.once('shutdown', () => this.saveGame());
+    this.cameras.main.setZoom(1.35);
+    this.cameras.main.startFollow(this.hero, true, 0.18, 0.18);
+    this.layoutHud();
+    this.refreshHud();
+  }
+
+  makeTextures() {
+    const tile = (key, color, detail) => {
+      if (this.textures.exists(key)) return;
+      const g = this.make.graphics({x:0,y:0,add:false});
+      g.fillStyle(color,1); g.fillRect(0,0,TILE,TILE);
+      if (detail === 'grass') {
+        g.fillStyle(0x426b3e,1); g.fillRect(4,7,2,2); g.fillRect(22,20,2,2); g.fillRect(13,27,2,2);
+      } else if (detail === 'stone') {
+        g.lineStyle(1,0x716b60,1); g.strokeRect(1,1,30,30); g.lineBetween(0,16,32,16); g.lineBetween(15,0,15,16); g.lineBetween(23,16,23,32);
+      } else if (detail === 'cave') {
+        g.fillStyle(0x292725,1); g.fillCircle(8,9,2); g.fillCircle(24,23,3); g.lineStyle(1,0x5b5148,1); g.strokeRect(2,2,28,28);
+      } else if (detail === 'water') {
+        g.lineStyle(1,0x76a6a4,0.8); g.lineBetween(4,10,20,10); g.lineBetween(12,22,28,22);
+      }
+      g.generateTexture(key,TILE,TILE); g.destroy();
+    };
+    tile('grass',0x496b42,'grass');
+    tile('path',0x927b5d,'stone');
+    tile('wall',0x65584c,'stone');
+    tile('floor',0x82796b,'stone');
+    tile('cavefloor',0x49443f,'cave');
+    tile('water',0x315d68,'water');
+    tile('tree',0x294b32,'grass');
+    tile('door',0x493326,'stone');
+    this.makeActorTexture();
+  }
+
+  makeActorTexture() {
+    if (this.textures.exists('plague-doctor')) return;
+    const g = this.make.graphics({x:0,y:0,add:false});
+    // Original temporary pixel-art silhouette: plague mask, hood and coat.
+    g.fillStyle(0x171817); g.fillRect(8,5,16,25);
+    g.fillStyle(0x252b2b); g.fillRect(7,2,18,13);
+    g.fillStyle(0x14191a); g.fillRect(5,5,22,5);
+    g.fillStyle(0xc7b89a); g.fillRect(10,10,12,8);
+    g.fillStyle(0x1d2223); g.fillRect(13,12,6,4);
+    g.fillStyle(0x9b8a70); g.fillRect(14,15,4,7);
+    g.fillStyle(0x3c2924); g.fillRect(8,21,16,9);
+    g.fillStyle(0x171717); g.fillRect(9,29,5,5); g.fillRect(18,29,5,5);
+    g.fillStyle(0x6c2626); g.fillRect(11,23,10,2);
+    g.generateTexture('plague-doctor',32,36); g.destroy();
+  }
+
+  buildMap(id, spawnOverride) {
+    const data = mapData.maps[id];
+    if (!data) return;
+    this.mapId = id;
+    if (this.mapLayer) this.mapLayer.destroy();
+    if (this.actors) this.actors.destroy(true);
+    this.mapLayer = this.add.container(0,0);
+    this.actors = this.add.container(0,0);
+    this.mapWidth = data.width; this.mapHeight = data.height;
+    const base = data.kind === 'cave' ? 'cavefloor' : 'grass';
+    for (let y=0;y<data.height;y++) for (let x=0;x<data.width;x++) {
+      const t = this.add.image(x*TILE+TILE/2,y*TILE+TILE/2,base).setOrigin(.5);
+      this.mapLayer.add(t);
+    }
+    (data.paths || []).forEach(p => {
+      for (let y=p.y;y<p.y+p.height;y++) for (let x=p.x;x<p.x+p.width;x++) this.setTile(x,y,'path');
+    });
+    (data.buildings || []).forEach(b => this.drawBuilding(b));
+    (data.trees || []).forEach(t => this.drawTree(t.x,t.y));
+    (data.stairs || []).forEach(s => this.addLabel(s.x,s.y,'▥',0xe0c58b));
+    this.addGridOverlay(data.width,data.height);
+    this.npcs = [];
+    (data.npc || []).forEach(n => {
+      const npc = this.add.circle(n.x*TILE+16,n.y*TILE+16,10,0xd0ad65).setStrokeStyle(2,0x382b1d);
+      const label = this.add.text(n.x*TILE+16,n.y*TILE+27,n.name,{fontSize:'10px',color:'#fff',backgroundColor:'#1b211dcc',padding:2}).setOrigin(.5,0);
+      this.actors.add([npc,label]); npc.kind='npc'; npc.data=n; this.npcs.push(npc);
+    });
+    this.foes = [];
+    (data.monsters || []).forEach(m => this.spawnMonster(m));
+    const spawn = spawnOverride || data.spawn;
+    this.hero = this.add.image(spawn.x*TILE+16,spawn.y*TILE+16,'plague-doctor').setOrigin(.5,.8);
+    this.hero.setDepth(this.hero.y+20);
+    this.actors.add(this.hero);
+    this.cameras.main.setBounds(0,0,data.width*TILE,data.height*TILE);
+    this.target = null; this.moveQueue=[]; this.refreshHud();
+  }
+
+  setTile(x,y,key) {
+    const at = this.mapLayer.list.find(o => Math.floor(o.x/TILE)===x && Math.floor(o.y/TILE)===y);
+    if (at) at.setTexture(key);
+  }
+
+  drawBuilding(b) {
+    const x=b.x*TILE,y=b.y*TILE,w=b.width*TILE,h=b.height*TILE;
+    const shadow=this.add.rectangle(x+w/2+4,y+h/2+5,w,h,0x171614,.45);
+    const body=this.add.rectangle(x+w/2,y+h/2,w-5,h-5,0x80634b).setStrokeStyle(3,0x382d27);
+    const roof=this.add.rectangle(x+w/2,y+12,w+4,24,b.type==='inn'?0x6c3f39:0x5a4540).setStrokeStyle(2,0x302621);
+    const door=this.add.rectangle(x+w/2,y+h-18,22,34,0x39251c).setStrokeStyle(2,0x201712);
+    this.mapLayer.add([shadow,body,roof,door]);
+  }
+
+  drawTree(x,y) {
+    const trunk=this.add.rectangle(x*TILE+16,y*TILE+22,8,19,0x63452c);
+    const crown=this.add.circle(x*TILE+16,y*TILE+11,15,0x285038).setStrokeStyle(2,0x1d3928);
+    this.mapLayer.add([trunk,crown]);
+  }
+
+  addLabel(x,y,label,color) {
+    const t=this.add.text(x*TILE+16,y*TILE+16,label,{fontSize:'22px',color:'#'+color.toString(16)}).setOrigin(.5);
+    this.mapLayer.add(t);
+  }
+
+  addGridOverlay(w,h) {
+    const g=this.add.graphics().lineStyle(1,0x1b2a1b,.12);
+    for(let x=0;x<=w;x++)g.lineBetween(x*TILE,0,x*TILE,h*TILE);
+    for(let y=0;y<=h;y++)g.lineBetween(0,y*TILE,w*TILE,y*TILE);
+    this.mapLayer.add(g);
+  }
+
+  spawnMonster(info) {
+    const def=monsters.find(m=>m.id===info.id); if(!def)return;
+    const colors={rat:0x8a8175,slime:0x65a35d,wolf:0x777e83};
+    const x=info.x*TILE+16,y=info.y*TILE+16;
+    const body=this.add.ellipse(x,y,23,19,colors[info.id]||0x888888).setStrokeStyle(2,0x242424);
+    const eyes=this.add.text(x,y-3,'••',{fontSize:'9px',color:'#171717'}).setOrigin(.5);
+    const label=this.add.text(x,y+12,def.name,{fontSize:'9px',color:'#fff',backgroundColor:'#182018dd',padding:2}).setOrigin(.5,0);
+    const group=this.add.container(0,0,[body,eyes,label]); group.kind='monster';
+    group.data={...def,hp:def.hp,maxHp:def.hp,lastAttack:0,gridX:info.x,gridY:info.y};
+    group.gridX=info.x;group.gridY=info.y;this.actors.add(group);this.foes.push(group);
+  }
+
+  drawBuildingLabel() {}
+  isBlocked(x,y) {
+    const data=mapData.maps[this.mapId];
+    if(x<0||y<0||x>=data.width||y>=data.height)return true;
+    if((data.trees||[]).some(t=>t.x===x&&t.y===y))return true;
+    if((data.buildings||[]).some(b=>x>=b.x&&x<b.x+b.width&&y>=b.y&&y<b.y+b.height))return true;
+    if(data.kind==='cave' && ((x+y*3)%17===0))return true;
+    return false;
+  }
+
+  onWorldTap(pointer) {
+    if(pointer.y>this.scale.height-105 || pointer.y<58)return;
+    const point=this.cameras.main.getWorldPoint(pointer.x,pointer.y);
+    const gx=Math.floor(point.x/TILE),gy=Math.floor(point.y/TILE);
+    const npc=this.npcs.find(n=>Math.abs(n.data.x-gx)<=1&&Math.abs(n.data.y-gy)<=1);
+    const monster=this.foes.find(m=>m.active&&Math.abs(m.gridX-gx)<=1&&Math.abs(m.gridY-gy)<=1);
+    if(monster){this.target=monster;this.message='Alvo: '+monster.data.name;this.refreshHud();return;}
+    if(npc){this.talkToNpc(npc);return;}
+    if(this.isBlocked(gx,gy))return;
+    this.moveQueue=[{x:gx,y:gy}];
+  }
+
+  queueStep(dx,dy) {
+    if(this.moving)return;
+    const x=Math.round((this.hero.x-16)/TILE)+dx;
+    const y=Math.round((this.hero.y-16)/TILE)+dy;
+    if(!this.isBlocked(x,y))this.moveQueue=[{x,y}];
+  }
+
+  moveToNextTile() {
+    if(this.moving||!this.moveQueue.length)return;
+    const next=this.moveQueue.shift();
+    if(this.isBlocked(next.x,next.y))return;
+    const occupied=this.foes.some(m=>m.active&&m.gridX===next.x&&m.gridY===next.y);
+    if(occupied)return;
+    this.moving=true;
+    this.tweens.add({targets:this.hero,x:next.x*TILE+16,y:next.y*TILE+16,duration:145,ease:'Linear',onComplete:()=>{
+      this.moving=false;this.hero.setDepth(this.hero.y+20);
+      const stair=(mapData.maps[this.mapId].stairs||[]).find(s=>s.x===next.x&&s.y===next.y);
+      if(stair)this.changeMap(stair.to,{x:stair.toX,y:stair.toY});
+      this.saveGame();
+    }});
+  }
+
+  changeMap(id,spawn) {
+    this.buildMap(id,spawn);
+    this.message='Local: '+mapData.maps[id].name;
+    this.cameras.main.startFollow(this.hero,true,.18,.18);
+    this.refreshHud();
+  }
+
+  talkToNpc(npc) {
+    if(!this.questAccepted){this.questAccepted=true;this.message='Missão aceita: derrote 3 Ratos Sombrios.';}
+    else if(!this.questDone&&(this.kills.rat||0)>=3){this.questDone=true;this.gainXp(40);this.addItem('health_potion',2);this.message='Missão concluída! Recompensa recebida.';}
+    else this.message=this.questDone?'A Curandeira agradece sua ajuda.':'Ratos derrotados: '+(this.kills.rat||0)+'/3.';
+    this.panel='Missão';this.refreshHud();this.saveGame();
+  }
+
+  gainXp(amount) {
+    this.player.xp+=Math.floor(amount*progression.rates.experience);
+    while(this.player.xp>=progression.level.baseExperience+((this.player.level-1)*progression.level.experiencePerLevel)){
+      this.player.xp-=progression.level.baseExperience+((this.player.level-1)*progression.level.experiencePerLevel);
+      this.player.level++;this.player.maxHp+=progression.level.healthPerLevel;this.player.maxMana+=progression.level.manaPerLevel;
+      this.player.hp=this.player.maxHp;this.player.mana=this.player.maxMana;
+      this.message='Subiu para o nível '+this.player.level+'!';
+    }
+  }
+
+  train(skill) {
+    if(!progression.training.enabled||!progression.training.skills[skill]?.enabled)return;
+    this.skillTries[skill]=(this.skillTries[skill]||0)+1;
+    const needed=Math.max(1,Math.floor(progression.training.triesPerSkillLevel/progression.rates.skillTraining));
+    while(this.skillTries[skill]>=needed){this.skillTries[skill]-=needed;this.skills[skill]=(this.skills[skill]||0)+1;this.message='Skill '+progression.training.skills[skill].label+' aumentou para '+this.skills[skill]+'!';}
+  }
+
+  attack() {
+    const m=this.target;
+    if(!m?.active){this.message='Toque em um monstro para selecioná-lo.';this.refreshHud();return;}
+    const dx=m.gridX-Math.round((this.hero.x-16)/TILE),dy=m.gridY-Math.round((this.hero.y-16)/TILE);
+    if(Math.abs(dx)>1||Math.abs(dy)>1){this.moveQueue=[{x:m.gridX-(Math.sign(dx)),y:m.gridY-(Math.sign(dy))}];this.message='Aproximando do alvo...';this.refreshHud();return;}
+    if(this.time.now-this.lastAttack<progression.combat.attackCooldownMs)return;
+    this.lastAttack=this.time.now;
+    const damage=progression.combat.playerDamage+Math.floor((this.skills.club-10)/3);
+    m.data.hp-=damage;
+    if(m.data.hp>0)this.train('club');
+    else {this.kills[m.data.id]=(this.kills[m.data.id]||0)+1;this.gainXp(m.data.xp);this.train('club');this.dropLoot(m.data);m.destroy();this.target=null;this.message='Criatura derrotada. XP +'+m.data.xp;}
+    this.refreshHud();this.saveGame();
+  }
+
+  castSpell() {
+    const m=this.target;
+    if(this.player.mana<progression.combat.spellManaCost){this.message='Mana insuficiente.';this.refreshHud();return;}
+    if(!m?.active){this.message='Selecione um alvo.';this.refreshHud();return;}
+    this.player.mana-=progression.combat.spellManaCost;
+    m.data.hp-=progression.combat.spellDamage;this.train('magic');
+    if(m.data.hp<=0){this.kills[m.data.id]=(this.kills[m.data.id]||0)+1;this.gainXp(m.data.xp);this.dropLoot(m.data);m.destroy();this.target=null;}
+    this.message='Magia lançada.';this.refreshHud();this.saveGame();
+  }
+
+  dropLoot(monster) {
+    monster.loot.forEach(entry=>{if(Math.random()<entry.chance*progression.rates.loot)this.addItem(entry.itemId,1);});
+  }
+  addItem(id,count) {const found=this.bag.find(i=>i.id===id);if(found)found.count+=count;else this.bag.push({id,count});}
+  usePotion(id) {
+    const item=this.bag.find(i=>i.id===id&&i.count>0);if(!item)return;
+    if(id==='health_potion'){if(this.player.hp>=this.player.maxHp)return;this.player.hp=Math.min(this.player.maxHp,this.player.hp+35);}
+    if(id==='mana_potion'){if(this.player.mana>=this.player.maxMana)return;this.player.mana=Math.min(this.player.maxMana,this.player.mana+25);}
+    item.count--;this.refreshHud();this.saveGame();
+  }
+
+  createHud() {
+    this.hud=this.add.container(0,0).setScrollFactor(0).setDepth(5000);
+    this.hudBg=this.add.graphics();this.hud.add(this.hudBg);
+    this.statsText=this.add.text(10,7,'',{fontSize:'12px',color:'#f4e8d1',fontStyle:'bold'});this.hud.add(this.statsText);
+    this.targetText=this.add.text(10,32,'',{fontSize:'11px',color:'#e4c88f'});this.hud.add(this.targetText);
+    this.panelText=this.add.text(10,57,'',{fontSize:'11px',color:'#fff',backgroundColor:'#172018ee',padding:8,wordWrap:{width:280}});this.hud.add(this.panelText);
+    this.buttons=[];
+    const defs=[['ATQ',()=>this.attack()],['MAG',()=>this.castSpell()],['VIDA',()=>this.usePotion('health_potion')],['MANA',()=>this.usePotion('mana_potion')],['BOLSA',()=>this.togglePanel('Inventário')],['BATALHA',()=>this.togglePanel('Batalha')],['SKILLS',()=>this.togglePanel('Skills')],['QUEST',()=>this.togglePanel('Missão')]];
+    defs.forEach(([label,fn])=>{const b=this.add.text(0,0,label,{fontSize:'10px',color:'#fff',backgroundColor:'#485b42',padding:{x:7,y:9}}).setOrigin(.5).setScrollFactor(0).setDepth(5001).setInteractive();b.on('pointerdown',fn);this.buttons.push(b);});
+    this.joy=this.add.circle(0,0,35,0x111a20,.7).setStrokeStyle(2,0xb7aa91).setScrollFactor(0).setDepth(5001).setInteractive();
+    this.joyDot=this.add.circle(0,0,12,0xd9c7a5).setScrollFactor(0).setDepth(5002);
+    this.joy.on('pointerdown',p=>{this.joyPointer=p.id;this.updateJoystick(p);});
+    this.input.on('pointermove',p=>{if(this.joyPointer===p.id)this.updateJoystick(p);});
+    this.input.on('pointerup',p=>{if(this.joyPointer===p.id){this.joyPointer=null;this.joyVector={x:0,y:0};this.joyDot.setPosition(this.joy.x,this.joy.y);}});
+  }
+
+  updateJoystick(p) {
+    const dx=p.x-this.joy.x,dy=p.y-this.joy.y,len=Math.max(1,Math.hypot(dx,dy)),scale=Math.min(1,35/len);
+    this.joyDot.setPosition(this.joy.x+dx*scale,this.joy.y+dy*scale);
+    if(len>12)this.joyVector={x:Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0,y:Math.abs(dy)>=Math.abs(dx)?Math.sign(dy):0};
+  }
+
+  togglePanel(name){this.panel=this.panel===name?'':name;this.refreshHud();}
+  layoutHud() {
+    const w=this.scale.width,h=this.scale.height;
+    this.hudBg.clear().fillStyle(0x111820,.96).fillRect(0,0,w,52).fillRect(0,h-88,w,88);
+    this.buttons.forEach((b,i)=>b.setPosition(w*(.28+i*.095),h-43));
+    this.joy.setPosition(54,h-44);this.joyDot.setPosition(54,h-44);
+  }
+
+  refreshHud() {
+    if(!this.statsText)return;
+    this.statsText.setText('LV '+this.player.level+'  HP '+this.player.hp+'/'+this.player.maxHp+'  MP '+this.player.mana+'/'+this.player.maxMana+'  XP '+this.player.xp);
+    this.targetText.setText((this.target?.active?'Alvo: '+this.target.data.name+'  HP '+Math.max(0,this.target.data.hp)+'/'+this.target.data.maxHp:'Lendas RPG  •  '+mapData.maps[this.mapId].name)+(this.message?'  |  '+this.message:''));
+    let text='';
+    if(this.panel==='Inventário')text='MOCHILA\n'+this.bag.map(i=>(items.find(a=>a.id===i.id)?.name||i.id)+' x'+i.count).join('\n');
+    if(this.panel==='Batalha')text='BATALHA\n'+this.foes.filter(m=>m.active).map(m=>m.data.name+' ('+Math.max(0,m.data.hp)+' HP)').join('\n');
+    if(this.panel==='Skills')text='HABILIDADES\n'+Object.keys(this.skills).map(k=>k.toUpperCase()+': '+this.skills[k]+'  ('+(this.skillTries[k]||0)+' tentativas)').join('\n')+'\nTreine atacando, defendendo e usando magia.';
+    if(this.panel==='Missão')text=this.questDone?'MISSÃO CONCLUÍDA\nA Curandeira agradece.':this.questAccepted?'PRIMEIRA CAÇADA\nRatos Sombrios: '+(this.kills.rat||0)+'/3':'Fale com a Curandeira para aceitar.';
+    this.panelText.setText(text);this.panelText.setVisible(!!text);
+  }
+
+  saveGame() {
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify({player:this.player,skills:this.skills,skillTries:this.skillTries,bag:this.bag,kills:this.kills,questAccepted:this.questAccepted,questDone:this.questDone,mapId:this.mapId,gridX:Math.round((this.hero?.x-16)/TILE),gridY:Math.round((this.hero?.y-16)/TILE)}));}catch(e){}
+  }
+  loadGame() {
+    try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(!s)return;Object.assign(this.player,s.player||{});Object.assign(this.skills,s.skills||{});Object.assign(this.skillTries,s.skillTries||{});this.bag=s.bag||this.bag;this.kills=s.kills||{};this.questAccepted=!!s.questAccepted;this.questDone=!!s.questDone;this.mapId=mapData.maps[s.mapId]?s.mapId:this.mapId;this.savedGrid={x:s.gridX,y:s.gridY};}catch(e){}
+  }
+
+  update() {
+    if(this.moving)return;
+    const left=this.cursors.left.isDown||this.keys.A.isDown||this.joyVector.x<0;
+    const right=this.cursors.right.isDown||this.keys.D.isDown||this.joyVector.x>0;
+    const up=this.cursors.up.isDown||this.keys.W.isDown||this.joyVector.y<0;
+    const down=this.cursors.down.isDown||this.keys.S.isDown||this.joyVector.y>0;
+    let dx=0,dy=0;if(left)dx=-1;else if(right)dx=1;else if(up)dy=-1;else if(down)dy=1;
+    if(dx||dy){this.queueStep(dx,dy);this.joyVector={x:0,y:0};}
+    if(this.moveQueue.length)this.moveToNextTile();
+    if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.attack();
+    if(Phaser.Input.Keyboard.JustDown(this.keys.I))this.togglePanel('Inventário');
+    if(Phaser.Input.Keyboard.JustDown(this.keys.B))this.togglePanel('Batalha');
+    if(Phaser.Input.Keyboard.JustDown(this.keys.Q))this.togglePanel('Skills');
+    if(Phaser.Input.Keyboard.JustDown(this.keys.ONE))this.usePotion('health_potion');
+    if(Phaser.Input.Keyboard.JustDown(this.keys.TWO))this.castSpell();
+    if(this.time.now-this.lastSave>10000){this.lastSave=this.time.now;this.saveGame();}
+  }
 }
