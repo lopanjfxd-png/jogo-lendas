@@ -116,7 +116,7 @@ export class WorldScene extends Phaser.Scene {
     });
     this.foes = [];
     (data.monsters || []).forEach(m => this.spawnMonster(m));
-    const spawn = spawnOverride || data.spawn;
+    const spawn = spawnOverride || (this.savedGrid && id === this.mapId ? this.savedGrid : data.spawn);
     this.hero = this.add.image(spawn.x*TILE+16,spawn.y*TILE+16,'plague-doctor').setOrigin(.5,.8);
     this.hero.setDepth(this.hero.y+20);
     this.actors.add(this.hero);
@@ -327,15 +327,34 @@ export class WorldScene extends Phaser.Scene {
     try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(!s)return;Object.assign(this.player,s.player||{});Object.assign(this.skills,s.skills||{});Object.assign(this.skillTries,s.skillTries||{});this.bag=s.bag||this.bag;this.kills=s.kills||{};this.questAccepted=!!s.questAccepted;this.questDone=!!s.questDone;this.mapId=mapData.maps[s.mapId]?s.mapId:this.mapId;this.savedGrid={x:s.gridX,y:s.gridY};}catch(e){}
   }
 
+  updateMonsterCombat() {
+    const px=Math.round((this.hero.x-16)/TILE), py=Math.round((this.hero.y-16)/TILE);
+    this.foes.forEach(m=>{
+      if(!m.active)return;
+      const distance=Math.max(Math.abs(m.gridX-px),Math.abs(m.gridY-py));
+      if(distance<=1 && this.time.now-(m.data.lastAttack||0)>=progression.combat.monsterAttackCooldownMs){
+        m.data.lastAttack=this.time.now;
+        this.player.hp=Math.max(0,this.player.hp-m.data.attack);
+        this.train('shielding');
+        if(this.player.hp<=0){
+          this.player.hp=this.player.maxHp; this.player.mana=this.player.maxMana;
+          this.changeMap('twilight_village',mapData.maps.twilight_village.spawn);
+          this.message='Você foi derrotado e voltou à vila.';
+        }
+        this.refreshHud();
+      }
+    });
+  }
+
   update() {
-    if(this.moving)return;
     const left=this.cursors.left.isDown||this.keys.A.isDown||this.joyVector.x<0;
     const right=this.cursors.right.isDown||this.keys.D.isDown||this.joyVector.x>0;
     const up=this.cursors.up.isDown||this.keys.W.isDown||this.joyVector.y<0;
     const down=this.cursors.down.isDown||this.keys.S.isDown||this.joyVector.y>0;
     let dx=0,dy=0;if(left)dx=-1;else if(right)dx=1;else if(up)dy=-1;else if(down)dy=1;
-    if(dx||dy){this.queueStep(dx,dy);this.joyVector={x:0,y:0};}
-    if(this.moveQueue.length)this.moveToNextTile();
+    if(!this.moving && (dx||dy)){this.queueStep(dx,dy);this.joyVector={x:0,y:0};}
+    if(!this.moving && this.moveQueue.length)this.moveToNextTile();
+    this.updateMonsterCombat();
     if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.attack();
     if(Phaser.Input.Keyboard.JustDown(this.keys.I))this.togglePanel('Inventário');
     if(Phaser.Input.Keyboard.JustDown(this.keys.B))this.togglePanel('Batalha');
