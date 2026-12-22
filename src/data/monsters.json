@@ -1,0 +1,1 @@
+[{"id":"rat","name":"Rato Sombrio","level":1,"hp":18,"attack":2,"xp":8,"loot":[{"itemId":"rat_tail","chance":0.35}]},{"id":"slime","name":"Gosma Verde","level":2,"hp":32,"attack":4,"xp":16,"loot":[{"itemId":"slime_gel","chance":0.45}]},{"id":"wolf","name":"Lobo Cinzento","level":3,"hp":48,"attack":6,"xp":25,"loot":[{"itemId":"wolf_pelt","chance":0.3}]}]
