@@ -1,0 +1,1 @@
+import Phaser from 'phaser';import './style.css';import {WorldScene} from './scenes/WorldScene.js';new Phaser.Game({type:Phaser.AUTO,parent:'game',backgroundColor:'#18251f',scale:{mode:Phaser.Scale.RESIZE,autoCenter:Phaser.Scale.CENTER_BOTH,width:960,height:640},pixelArt:true,roundPixels:true,scene:[WorldScene],render:{antialias:false,pixelArt:true}});
