@@ -1,0 +1,1 @@
+[{"id":"first_hunt","npcId":"herbalist","title":"A primeira caçada","description":"Derrote 3 Ratos Sombrios e volte para falar com a Curandeira.","target":{"monsterId":"rat","count":3},"reward":{"xp":40,"items":[{"itemId":"health_potion","count":2}]}}]
