@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "rates": {
+    "experience": 1.0,
+    "skillTraining": 1.0,
+    "magicTraining": 1.0,
+    "loot": 1.0
+  },
+  "level": {
+    "baseExperience": 100,
+    "experiencePerLevel": 100,
+    "healthPerLevel": 10,
+    "manaPerLevel": 5
+  },
+  "training": {
+    "enabled": true,
+    "triesPerSkillLevel": 25,
+    "magicUsesPerLevel": 20,
+    "minimumDamageToTrain": 1,
+    "trainOnMiss": false,
+    "skills": {
+      "sword": {"enabled": true, "label": "Sword"},
+      "axe": {"enabled": true, "label": "Axe"},
+      "club": {"enabled": true, "label": "Club"},
+      "distance": {"enabled": true, "label": "Distance"},
+      "shielding": {"enabled": true, "label": "Shielding"},
+      "magic": {"enabled": true, "label": "Magic Level"}
+    }
+  },
+  "combat": {
+    "playerDamage": 8,
+    "spellDamage": 18,
+    "spellManaCost": 10,
+    "attackCooldownMs": 650,
+    "monsterAttackCooldownMs": 1300
+  },
+  "loot": {"minimumChance": 0, "maximumChance": 1}
+}
