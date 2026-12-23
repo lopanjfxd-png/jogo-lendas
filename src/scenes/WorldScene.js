@@ -16,7 +16,6 @@ import skeletonWalk from '../../assets/monsters/skeleton-walk.png';
 import zombieWalk from '../../assets/monsters/zombie-walk.png';
 import grassTiles from '../../assets/tiles/grass.png';
 import dirtTiles from '../../assets/tiles/dirt.png';
-import dungeonTiles from '../../assets/tiles/dungeon.png';
 import treeCrowns from '../../assets/tiles/treetop.png';
 
 const TILE = mapData.tileSize || 32;
@@ -56,7 +55,6 @@ export class WorldScene extends Phaser.Scene {
     this.load.spritesheet('monster-zombie',zombieWalk,{frameWidth:32,frameHeight:32});
     this.load.spritesheet('tile-grass',grassTiles,{frameWidth:32,frameHeight:32});
     this.load.spritesheet('tile-dirt',dirtTiles,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('tile-dungeon',dungeonTiles,{frameWidth:32,frameHeight:32});
     this.load.spritesheet('tree-crown',treeCrowns,{frameWidth:80,frameHeight:96});
   }
   create() {
@@ -130,7 +128,7 @@ export class WorldScene extends Phaser.Scene {
     this.mapLayer = this.add.container(0,0);
     this.actors = this.add.container(0,0);
     this.mapWidth = data.width; this.mapHeight = data.height;
-    const base=data.kind==='cave'?'tile-dungeon':'tile-grass',baseFrame=data.kind==='cave'?0:12;
+    const base=data.kind==='cave'?'tile-dirt':'tile-grass',baseFrame=12;
     for(let y=0;y<data.height;y++)for(let x=0;x<data.width;x++){const t=this.add.image(x*TILE+16,y*TILE+16,base,baseFrame).setOrigin(.5);this.mapLayer.add(t);}
     (data.paths || []).forEach(p => {
       for (let y=p.y;y<p.y+p.height;y++) for (let x=p.x;x<p.x+p.width;x++) this.setTile(x,y,'tile-dirt',12);
