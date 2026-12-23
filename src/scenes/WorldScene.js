@@ -29,9 +29,21 @@ export class WorldScene extends Phaser.Scene {
     this.joyVector = {x:0,y:0};
   }
 
+  preload() {
+    const asset=path=>new URL('../../assets/'+path,import.meta.url).href;
+    const sheet=(key,path,frameWidth,frameHeight)=>this.load.spritesheet(key,asset(path),{frameWidth,frameHeight});
+    sheet('hero-body-idle','characters/plague-doctor/body-idle.png',32,32);sheet('hero-body-walk','characters/plague-doctor/body-walk.png',32,32);
+    sheet('hero-cape-back-idle','characters/plague-doctor/cape-back-idle.png',32,32);sheet('hero-cape-back-walk','characters/plague-doctor/cape-back-walk.png',32,32);
+    sheet('hero-cape-front-idle','characters/plague-doctor/cape-front-idle.png',32,32);sheet('hero-cape-front-walk','characters/plague-doctor/cape-front-walk.png',32,32);
+    sheet('hero-hood-idle','characters/plague-doctor/hood-idle.png',32,32);sheet('hero-hood-walk','characters/plague-doctor/hood-walk.png',32,32);
+    sheet('monster-skeleton','monsters/skeleton-walk.png',32,36);sheet('monster-zombie','monsters/zombie-walk.png',32,32);
+    sheet('tile-grass','tiles/grass.png',32,32);sheet('tile-dirt','tiles/dirt.png',32,32);sheet('tile-dungeon','tiles/dungeon.png',32,32);sheet('tree-crown','tiles/treetop.png',80,96);
+  }
+
   create() {
     this.loadGame();
     this.makeTextures();
+    this.createAnimations();
     this.buildMap(this.mapId);
     this.createHud();
     this.cursors = this.input.keyboard.createCursorKeys();
@@ -69,23 +81,25 @@ export class WorldScene extends Phaser.Scene {
     tile('water',0x315d68,'water');
     tile('tree',0x294b32,'grass');
     tile('door',0x493326,'stone');
-    this.makeActorTexture();
   }
 
-  makeActorTexture() {
-    if (this.textures.exists('plague-doctor')) return;
-    const g = this.make.graphics({x:0,y:0,add:false});
-    // Original temporary pixel-art silhouette: plague mask, hood and coat.
-    g.fillStyle(0x171817); g.fillRect(8,5,16,25);
-    g.fillStyle(0x252b2b); g.fillRect(7,2,18,13);
-    g.fillStyle(0x14191a); g.fillRect(5,5,22,5);
-    g.fillStyle(0xc7b89a); g.fillRect(10,10,12,8);
-    g.fillStyle(0x1d2223); g.fillRect(13,12,6,4);
-    g.fillStyle(0x9b8a70); g.fillRect(14,15,4,7);
-    g.fillStyle(0x3c2924); g.fillRect(8,21,16,9);
-    g.fillStyle(0x171717); g.fillRect(9,29,5,5); g.fillRect(18,29,5,5);
-    g.fillStyle(0x6c2626); g.fillRect(11,23,10,2);
-    g.generateTexture('plague-doctor',32,36); g.destroy();
+  createAnimations() {
+    const directions=['down','left','up','right'],layers=['body','cape-back','cape-front','hood'];
+    layers.forEach(layer=>directions.forEach((dir,row)=>this.anims.create({key:'hero-'+layer+'-'+dir,frames:this.anims.generateFrameNumbers('hero-'+layer+'-walk',{start:row*2,end:row*2+1}),frameRate:6,repeat:-1})));
+    this.anims.create({key:'skeleton-down',frames:this.anims.generateFrameNumbers('monster-skeleton',{start:0,end:8}),frameRate:6,repeat:-1});
+    this.anims.create({key:'zombie-down',frames:this.anims.generateFrameNumbers('monster-zombie',{start:0,end:7}),frameRate:6,repeat:-1});
+  }
+
+  createHero(x,y) {
+    const hero=this.add.container(x,y);
+    this.heroParts=['cape-back','body','cape-front','hood'].map(layer=>{const part=this.add.sprite(0,0,'hero-'+layer+'-idle',0).setOrigin(.5,.8);part.layerName=layer;hero.add(part);return part;});
+    this.setHeroPose(0,1,false);return hero;
+  }
+
+  setHeroPose(dx,dy,walking) {
+    if(!this.heroParts)return;
+    const dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down'),row={down:0,left:1,up:2,right:3}[dir];
+    this.heroParts.forEach(part=>{const layer=part.layerName;if(walking){part.setTexture('hero-'+layer+'-walk');part.anims.play('hero-'+layer+'-'+dir,true);}else{part.anims.stop();part.setTexture('hero-'+layer+'-idle',row*2);}});
   }
 
   buildMap(id, spawnOverride) {
@@ -97,13 +111,10 @@ export class WorldScene extends Phaser.Scene {
     this.mapLayer = this.add.container(0,0);
     this.actors = this.add.container(0,0);
     this.mapWidth = data.width; this.mapHeight = data.height;
-    const base = data.kind === 'cave' ? 'cavefloor' : 'grass';
-    for (let y=0;y<data.height;y++) for (let x=0;x<data.width;x++) {
-      const t = this.add.image(x*TILE+TILE/2,y*TILE+TILE/2,base).setOrigin(.5);
-      this.mapLayer.add(t);
-    }
+    const base=data.kind==='cave'?'tile-dungeon':'tile-grass',baseFrame=data.kind==='cave'?0:12;
+    for(let y=0;y<data.height;y++)for(let x=0;x<data.width;x++){const t=this.add.image(x*TILE+16,y*TILE+16,base,baseFrame).setOrigin(.5);this.mapLayer.add(t);}
     (data.paths || []).forEach(p => {
-      for (let y=p.y;y<p.y+p.height;y++) for (let x=p.x;x<p.x+p.width;x++) this.setTile(x,y,'path');
+      for (let y=p.y;y<p.y+p.height;y++) for (let x=p.x;x<p.x+p.width;x++) this.setTile(x,y,'tile-dirt',12);
     });
     (data.buildings || []).forEach(b => this.drawBuilding(b));
     (data.trees || []).forEach(t => this.drawTree(t.x,t.y));
@@ -117,17 +128,17 @@ export class WorldScene extends Phaser.Scene {
     });
     this.foes = [];
     (data.monsters || []).forEach(m => this.spawnMonster(m));
-    const spawn = spawnOverride || (this.savedGrid && id === this.mapId ? this.savedGrid : data.spawn);
-    this.hero = this.add.image(spawn.x*TILE+16,spawn.y*TILE+16,'plague-doctor').setOrigin(.5,.8);
+    const spawn=spawnOverride||(this.savedGrid&&this.savedMapId===id?this.savedGrid:data.spawn);
+    this.hero=this.createHero(spawn.x*TILE+16,spawn.y*TILE+16);
     this.hero.setDepth(this.hero.y+20);
     this.actors.add(this.hero);
     this.cameras.main.setBounds(0,0,data.width*TILE,data.height*TILE);
     this.target = null; this.moveQueue=[]; this.refreshHud();
   }
 
-  setTile(x,y,key) {
-    const at = this.mapLayer.list.find(o => Math.floor(o.x/TILE)===x && Math.floor(o.y/TILE)===y);
-    if (at) at.setTexture(key);
+  setTile(x,y,key,frame=0) {
+    const at=this.mapLayer.list.find(o=>Math.floor(o.x/TILE)===x&&Math.floor(o.y/TILE)===y);
+    if(at)at.setTexture(key,frame);
   }
 
   drawBuilding(b) {
@@ -140,9 +151,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   drawTree(x,y) {
-    const trunk=this.add.rectangle(x*TILE+16,y*TILE+22,8,19,0x63452c);
-    const crown=this.add.circle(x*TILE+16,y*TILE+11,15,0x285038).setStrokeStyle(2,0x1d3928);
-    this.mapLayer.add([trunk,crown]);
+    const trunk=this.add.rectangle(x*TILE+16,y*TILE+24,7,20,0x63452c);
+    const crown=this.add.image(x*TILE+16,y*TILE+9,'tree-crown',0).setOrigin(.5,.35).setScale(.48);
+    crown.setDepth(y*TILE+12);this.mapLayer.add([trunk,crown]);
   }
 
   addLabel(x,y,label,color) {
@@ -159,12 +170,12 @@ export class WorldScene extends Phaser.Scene {
 
   spawnMonster(info) {
     const def=monsters.find(m=>m.id===info.id); if(!def)return;
-    const colors={rat:0x8a8175,slime:0x65a35d,wolf:0x777e83};
-    const x=info.x*TILE+16,y=info.y*TILE+16;
-    const body=this.add.ellipse(x,y,23,19,colors[info.id]||0x888888).setStrokeStyle(2,0x242424);
-    const eyes=this.add.text(x,y-3,'••',{fontSize:'9px',color:'#171717'}).setOrigin(.5);
-    const label=this.add.text(x,y+12,def.name,{fontSize:'9px',color:'#fff',backgroundColor:'#182018dd',padding:2}).setOrigin(.5,0);
-    const group=this.add.container(0,0,[body,eyes,label]); group.kind='monster';
+    const x=info.x*TILE+16,y=info.y*TILE+16,slime=info.id==='slime';
+    const sprite=this.add.sprite(0,0,slime?'monster-zombie':'monster-skeleton',0).setOrigin(.5,.78);
+    if(slime)sprite.setTint(0x91d36b).setScale(.9);else if(info.id==='rat')sprite.setTint(0xc5a58a).setScale(.72);else sprite.setTint(0xb8c1c9).setScale(1.05);
+    sprite.anims.play(slime?'zombie-down':'skeleton-down');
+    const label=this.add.text(0,15,def.name,{fontSize:'9px',color:'#fff',backgroundColor:'#182018dd',padding:2}).setOrigin(.5,0);
+    const group=this.add.container(x,y,[sprite,label]);group.kind='monster';group.bodySprite=sprite;
     group.data={...def,hp:def.hp,maxHp:def.hp,lastAttack:0,gridX:info.x,gridY:info.y};
     group.gridX=info.x;group.gridY=info.y;this.actors.add(group);this.foes.push(group);
   }
@@ -205,8 +216,10 @@ export class WorldScene extends Phaser.Scene {
     const occupied=this.foes.some(m=>m.active&&m.gridX===next.x&&m.gridY===next.y);
     if(occupied)return;
     this.moving=true;
+    const hx=Math.round((this.hero.x-16)/TILE),hy=Math.round((this.hero.y-16)/TILE);
+    this.setHeroPose(next.x-hx,next.y-hy,true);
     this.tweens.add({targets:this.hero,x:next.x*TILE+16,y:next.y*TILE+16,duration:145,ease:'Linear',onComplete:()=>{
-      this.moving=false;this.hero.setDepth(this.hero.y+20);
+      this.moving=false;this.setHeroPose(next.x-hx,next.y-hy,false);this.hero.setDepth(this.hero.y+20);
       const stair=(mapData.maps[this.mapId].stairs||[]).find(s=>s.x===next.x&&s.y===next.y);
       if(stair)this.changeMap(stair.to,{x:stair.toX,y:stair.toY});
       this.saveGame();
@@ -245,9 +258,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   nextStepToward(tx,ty) {
-    const px=Math.round((this.hero.x-16)/TILE),py=Math.round((this.hero.y-16)/TILE);
-    const candidates=[{x:px+Math.sign(tx-px),y:py},{x:px,y:py+Math.sign(ty-py)},{x:px+Math.sign(tx-px),y:py+Math.sign(ty-py)}];
-    return candidates.find(p=>!(p.x===px&&p.y===py)&&!this.isBlocked(p.x,p.y)&&!this.foes.some(m=>m.active&&m.gridX===p.x&&m.gridY===p.y))||null;
+    const px=Math.round((this.hero.x-16)/TILE),py=Math.round((this.hero.y-16)/TILE),queue=[{x:px,y:py,first:null}],seen=new Set([px+','+py]),dirs=[[0,-1],[1,0],[0,1],[-1,0],[1,-1],[1,1],[-1,1],[-1,-1]];
+    while(queue.length){const node=queue.shift();if(Math.max(Math.abs(node.x-tx),Math.abs(node.y-ty))<=1)return node.first;for(const [dx,dy] of dirs){const x=node.x+dx,y=node.y+dy,key=x+','+y;if(seen.has(key)||this.isBlocked(x,y)||this.foes.some(m=>m.active&&m.gridX===x&&m.gridY===y))continue;seen.add(key);queue.push({x,y,first:node.first||{x,y}});}}
+    return null;
   }
 
   attack() {
@@ -322,7 +335,7 @@ export class WorldScene extends Phaser.Scene {
     let text='';
     if(this.panel==='Inventário')text='MOCHILA\n'+this.bag.map(i=>(items.find(a=>a.id===i.id)?.name||i.id)+' x'+i.count).join('\n');
     if(this.panel==='Batalha')text='BATALHA\n'+this.foes.filter(m=>m.active).map(m=>m.data.name+' ('+Math.max(0,m.data.hp)+' HP)').join('\n');
-    if(this.panel==='Equipamentos')text='EQUIPAMENTOS\\nMão: Espada enferrujada\\nCabeça: Capuz do Médico\\nArmadura: Manto simples\\nPernas: Calças de viajante\\nPés: Botas gastas';
+    if(this.panel==='Equipamentos')text='EQUIPAMENTOS\nMão: Espada enferrujada\nCabeça: Capuz do Médico\nArmadura: Manto simples\nPernas: Calças de viajante\nPés: Botas gastas';
     if(this.panel==='Skills')text='HABILIDADES\n'+Object.keys(this.skills).map(k=>k.toUpperCase()+': '+this.skills[k]+'  ('+(this.skillTries[k]||0)+' tentativas)').join('\n')+'\nTreine atacando, defendendo e usando magia.';
     if(this.panel==='Missão')text=this.questDone?'MISSÃO CONCLUÍDA\nA Curandeira agradece.':this.questAccepted?'PRIMEIRA CAÇADA\nRatos Sombrios: '+(this.kills.rat||0)+'/3':'Fale com a Curandeira para aceitar.';
     this.panelText.setText(text);this.panelText.setVisible(!!text);
@@ -332,7 +345,7 @@ export class WorldScene extends Phaser.Scene {
     try{localStorage.setItem(SAVE_KEY,JSON.stringify({player:this.player,skills:this.skills,skillTries:this.skillTries,bag:this.bag,kills:this.kills,questAccepted:this.questAccepted,questDone:this.questDone,mapId:this.mapId,gridX:Math.round((this.hero?.x-16)/TILE),gridY:Math.round((this.hero?.y-16)/TILE)}));}catch(e){}
   }
   loadGame() {
-    try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(!s)return;Object.assign(this.player,s.player||{});Object.assign(this.skills,s.skills||{});Object.assign(this.skillTries,s.skillTries||{});this.bag=s.bag||this.bag;this.kills=s.kills||{};this.questAccepted=!!s.questAccepted;this.questDone=!!s.questDone;this.mapId=mapData.maps[s.mapId]?s.mapId:this.mapId;this.savedGrid={x:s.gridX,y:s.gridY};}catch(e){}
+    try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(!s)return;Object.assign(this.player,s.player||{});Object.assign(this.skills,s.skills||{});Object.assign(this.skillTries,s.skillTries||{});this.bag=s.bag||this.bag;this.kills=s.kills||{};this.questAccepted=!!s.questAccepted;this.questDone=!!s.questDone;this.mapId=mapData.maps[s.mapId]?s.mapId:this.mapId;this.savedGrid={x:s.gridX,y:s.gridY};this.savedMapId=s.mapId;}catch(e){}
   }
 
   updateMonsterCombat() {
