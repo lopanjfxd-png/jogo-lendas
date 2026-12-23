@@ -43,19 +43,19 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.spritesheet('hero-body-idle',heroBodyIdle,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('hero-body-walk',heroBodyWalk,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('hero-cape-back-idle',heroCapeBackIdle,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('hero-cape-back-walk',heroCapeBackWalk,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('hero-cape-front-idle',heroCapeFrontIdle,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('hero-cape-front-walk',heroCapeFrontWalk,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('hero-hood-idle',heroHoodIdle,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('hero-hood-walk',heroHoodWalk,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('monster-skeleton',skeletonWalk,{frameWidth:32,frameHeight:36});
-    this.load.spritesheet('monster-zombie',zombieWalk,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('tile-grass',grassTiles,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('tile-dirt',dirtTiles,{frameWidth:32,frameHeight:32});
-    this.load.spritesheet('tree-crown',treeCrowns,{frameWidth:80,frameHeight:96});
+    this.load.spritesheet('hero-body-idle',heroBodyIdle,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('hero-body-walk',heroBodyWalk,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('hero-cape-back-idle',heroCapeBackIdle,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('hero-cape-back-walk',heroCapeBackWalk,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('hero-cape-front-idle',heroCapeFrontIdle,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('hero-cape-front-walk',heroCapeFrontWalk,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('hero-hood-idle',heroHoodIdle,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('hero-hood-walk',heroHoodWalk,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('monster-skeleton',skeletonWalk,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('monster-zombie',zombieWalk,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('tile-grass',grassTiles,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('tile-dirt',dirtTiles,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('tree-crown',treeCrowns,{frameWidth:96,frameHeight:112});
   }
   create() {
     this.loadGame();
@@ -102,9 +102,9 @@ export class WorldScene extends Phaser.Scene {
 
   createAnimations() {
     const directions=['down','left','up','right'],layers=['body','cape-back','cape-front','hood'];
-    layers.forEach(layer=>directions.forEach((dir,row)=>this.anims.create({key:'hero-'+layer+'-'+dir,frames:this.anims.generateFrameNumbers('hero-'+layer+'-walk',{start:row*2,end:row*2+1}),frameRate:6,repeat:-1})));
+    layers.forEach(layer=>directions.forEach((dir,row)=>this.anims.create({key:'hero-'+layer+'-'+dir,frames:this.anims.generateFrameNumbers('hero-'+layer+'-walk',{start:row*9,end:row*9+8}),frameRate:8,repeat:-1})));
     this.anims.create({key:'skeleton-down',frames:this.anims.generateFrameNumbers('monster-skeleton',{start:0,end:8}),frameRate:6,repeat:-1});
-    this.anims.create({key:'zombie-down',frames:this.anims.generateFrameNumbers('monster-zombie',{start:0,end:7}),frameRate:6,repeat:-1});
+    this.anims.create({key:'zombie-down',frames:this.anims.generateFrameNumbers('monster-zombie',{start:0,end:8}),frameRate:6,repeat:-1});
   }
 
   createHero(x,y) {
