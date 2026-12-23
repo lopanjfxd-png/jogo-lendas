@@ -217,7 +217,8 @@ export class WorldScene extends Phaser.Scene {
     if(monster){this.target=monster;this.message='Alvo: '+monster.data.name;this.refreshHud();return;}
     if(npc){this.talkToNpc(npc);return;}
     if(this.isBlocked(gx,gy))return;
-    this.moveQueue=[{x:gx,y:gy}];
+    const px=Math.round((this.hero.x-16)/TILE),py=Math.round((this.hero.y-16)/TILE);
+    this.moveQueue=this.findPathTo(gx,gy,false);
   }
 
   queueStep(dx,dy) {
@@ -249,6 +250,7 @@ export class WorldScene extends Phaser.Scene {
     this.message='Local: '+mapData.maps[id].name;
     this.cameras.main.startFollow(this.hero,true,.18,.18);
     this.refreshHud();
+    this.saveGame();
   }
 
   talkToNpc(npc) {
@@ -275,10 +277,28 @@ export class WorldScene extends Phaser.Scene {
     while(this.skillTries[skill]>=needed){this.skillTries[skill]-=needed;this.skills[skill]=(this.skills[skill]||0)+1;this.message='Skill '+progression.training.skills[skill].label+' aumentou para '+this.skills[skill]+'!';}
   }
 
+  findPathTo(tx,ty,stopAdjacent=false) {
+    const sx=Math.round((this.hero.x-16)/TILE),sy=Math.round((this.hero.y-16)/TILE);
+    if(this.isBlocked(tx,ty)&&!stopAdjacent)return [];
+    const queue=[{x:sx,y:sy,path:[]}],seen=new Set([sx+','+sy]);
+    const dirs=[[0,-1],[1,0],[0,1],[-1,0],[1,-1],[1,1],[-1,1],[-1,-1]];
+    while(queue.length){
+      const node=queue.shift();
+      const reached=stopAdjacent?Math.max(Math.abs(node.x-tx),Math.abs(node.y-ty))<=1:node.x===tx&&node.y===ty;
+      if(reached)return node.path;
+      for(const [dx,dy] of dirs){
+        const x=node.x+dx,y=node.y+dy,key=x+','+y;
+        if(seen.has(key)||this.isBlocked(x,y))continue;
+        if(this.foes.some(m=>m.active&&m.gridX===x&&m.gridY===y))continue;
+        if(dx&&dy&&(this.isBlocked(node.x+dx,node.y)||this.isBlocked(node.x,node.y+dy)))continue;
+        seen.add(key);queue.push({x,y,path:node.path.concat({x,y})});
+      }
+    }
+    return [];
+  }
+
   nextStepToward(tx,ty) {
-    const px=Math.round((this.hero.x-16)/TILE),py=Math.round((this.hero.y-16)/TILE),queue=[{x:px,y:py,first:null}],seen=new Set([px+','+py]),dirs=[[0,-1],[1,0],[0,1],[-1,0],[1,-1],[1,1],[-1,1],[-1,-1]];
-    while(queue.length){const node=queue.shift();if(Math.max(Math.abs(node.x-tx),Math.abs(node.y-ty))<=1)return node.first;for(const [dx,dy] of dirs){const x=node.x+dx,y=node.y+dy,key=x+','+y;if(seen.has(key)||this.isBlocked(x,y)||this.foes.some(m=>m.active&&m.gridX===x&&m.gridY===y))continue;seen.add(key);queue.push({x,y,first:node.first||{x,y}});}}
-    return null;
+    return this.findPathTo(tx,ty,true)[0]||null;
   }
 
   attack() {
