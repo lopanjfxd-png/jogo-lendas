@@ -387,16 +387,31 @@ export class WorldScene extends Phaser.Scene {
     try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(!s)return;Object.assign(this.player,s.player||{});Object.assign(this.skills,s.skills||{});Object.assign(this.skillTries,s.skillTries||{});this.bag=s.bag||this.bag;this.kills=s.kills||{};this.questAccepted=!!s.questAccepted;this.questDone=!!s.questDone;this.mapId=mapData.maps[s.mapId]?s.mapId:this.mapId;this.savedGrid={x:s.gridX,y:s.gridY};this.savedMapId=s.mapId;}catch(e){}
   }
 
+  findMonsterStep(monster,px,py) {
+    const queue=[{x:monster.gridX,y:monster.gridY,first:null}],seen=new Set([monster.gridX+','+monster.gridY]),dirs=[[0,-1],[1,0],[0,1],[-1,0],[1,-1],[1,1],[-1,1],[-1,-1]];
+    while(queue.length){
+      const node=queue.shift();
+      if(Math.max(Math.abs(node.x-px),Math.abs(node.y-py))<=1)return node.first;
+      for(const [dx,dy] of dirs){
+        const x=node.x+dx,y=node.y+dy,key=x+','+y;
+        if(seen.has(key)||this.isBlocked(x,y)||(x===px&&y===py))continue;
+        if(this.foes.some(other=>other!==monster&&other.active&&other.gridX===x&&other.gridY===y))continue;
+        if(dx&&dy&&(this.isBlocked(node.x+dx,node.y)||this.isBlocked(node.x,node.y+dy)))continue;
+        seen.add(key);queue.push({x,y,first:node.first||{x,y}});
+      }
+    }
+    return null;
+  }
+
   updateMonsterCombat() {
     const px=Math.round((this.hero.x-16)/TILE), py=Math.round((this.hero.y-16)/TILE);
     this.foes.forEach(m=>{
       if(!m.active)return;
       const distance=Math.max(Math.abs(m.gridX-px),Math.abs(m.gridY-py));
       if(distance>1 && distance<=6 && this.time.now-(m.data.lastMove||0)>=850 && !this.moving){
-        const sx=Math.sign(px-m.gridX),sy=Math.sign(py-m.gridY);
-        const choices=[{x:m.gridX+sx,y:m.gridY},{x:m.gridX,y:m.gridY+sy},{x:m.gridX+sx,y:m.gridY+sy}];
-        const next=choices.find(p=>!(p.x===px&&p.y===py)&&!this.isBlocked(p.x,p.y)&&!this.foes.some(o=>o!==m&&o.active&&o.gridX===p.x&&o.gridY===p.y));
+        const next=this.findMonsterStep(m,px,py);
         if(next){
+          const sx=next.x-m.gridX,sy=next.y-m.gridY;
           m.data.lastMove=this.time.now;m.gridX=next.x;m.gridY=next.y;
           const dir=Math.abs(sx)>Math.abs(sy)?(sx<0?'left':'right'):(sy<0?'up':'down');
           m.bodySprite?.anims.play((m.data.id==='slime'?'zombie-':'skeleton-')+dir,true);
