@@ -217,7 +217,6 @@ export class WorldScene extends Phaser.Scene {
     if(monster){this.target=monster;this.message='Alvo: '+monster.data.name;this.refreshHud();return;}
     if(npc){this.talkToNpc(npc);return;}
     if(this.isBlocked(gx,gy))return;
-    const px=Math.round((this.hero.x-16)/TILE),py=Math.round((this.hero.y-16)/TILE);
     this.moveQueue=this.findPathTo(gx,gy,false);
   }
 
@@ -231,9 +230,9 @@ export class WorldScene extends Phaser.Scene {
   moveToNextTile() {
     if(this.moving||!this.moveQueue.length)return;
     const next=this.moveQueue.shift();
-    if(this.isBlocked(next.x,next.y))return;
+    if(this.isBlocked(next.x,next.y)){this.moveQueue=[];return;}
     const occupied=this.foes.some(m=>m.active&&m.gridX===next.x&&m.gridY===next.y);
-    if(occupied)return;
+    if(occupied){this.moveQueue=[];return;}
     this.moving=true;
     const hx=Math.round((this.hero.x-16)/TILE),hy=Math.round((this.hero.y-16)/TILE);
     this.setHeroPose(next.x-hx,next.y-hy,true);
@@ -311,7 +310,7 @@ export class WorldScene extends Phaser.Scene {
     const damage=progression.combat.playerDamage+Math.floor((this.skills.club-10)/3);
     m.data.hp-=damage;
     if(m.data.hp>0)this.train('club');
-    else {this.kills[m.data.id]=(this.kills[m.data.id]||0)+1;this.gainXp(m.data.xp);this.train('club');this.dropLoot(m.data);m.destroy();this.target=null;this.message='Criatura derrotada. XP +'+m.data.xp;}
+    else {this.kills[m.data.id]=(this.kills[m.data.id]||0)+1;this.gainXp(m.data.xp);this.train('club');this.dropLoot(m.data);m.destroy();this.target=null;this.moveQueue=[];this.message='Criatura derrotada. XP +'+m.data.xp;}
     this.refreshHud();this.saveGame();
   }
 
@@ -321,7 +320,7 @@ export class WorldScene extends Phaser.Scene {
     if(!m?.active){this.message='Selecione um alvo.';this.refreshHud();return;}
     this.player.mana-=progression.combat.spellManaCost;
     m.data.hp-=progression.combat.spellDamage;this.train('magic');
-    if(m.data.hp<=0){this.kills[m.data.id]=(this.kills[m.data.id]||0)+1;this.gainXp(m.data.xp);this.dropLoot(m.data);m.destroy();this.target=null;}
+    if(m.data.hp<=0){this.kills[m.data.id]=(this.kills[m.data.id]||0)+1;this.gainXp(m.data.xp);this.dropLoot(m.data);m.destroy();this.target=null;this.moveQueue=[];}
     this.message='Magia lançada.';this.refreshHud();this.saveGame();
   }
 
