@@ -4,6 +4,20 @@ import items from '../data/items.json';
 import quests from '../data/quests.json';
 import mapData from '../data/maps.json';
 import progression from '../data/progression.json';
+import heroBodyIdle from '../../assets/characters/plague-doctor/body-idle.png';
+import heroBodyWalk from '../../assets/characters/plague-doctor/body-walk.png';
+import heroCapeBackIdle from '../../assets/characters/plague-doctor/cape-back-idle.png';
+import heroCapeBackWalk from '../../assets/characters/plague-doctor/cape-back-walk.png';
+import heroCapeFrontIdle from '../../assets/characters/plague-doctor/cape-front-idle.png';
+import heroCapeFrontWalk from '../../assets/characters/plague-doctor/cape-front-walk.png';
+import heroHoodIdle from '../../assets/characters/plague-doctor/hood-idle.png';
+import heroHoodWalk from '../../assets/characters/plague-doctor/hood-walk.png';
+import skeletonWalk from '../../assets/monsters/skeleton-walk.png';
+import zombieWalk from '../../assets/monsters/zombie-walk.png';
+import grassTiles from '../../assets/tiles/grass.png';
+import dirtTiles from '../../assets/tiles/dirt.png';
+import dungeonTiles from '../../assets/tiles/dungeon.png';
+import treeCrowns from '../../assets/tiles/treetop.png';
 
 const TILE = mapData.tileSize || 32;
 const SAVE_KEY = 'lendas-rpg-save-v2';
@@ -30,16 +44,21 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload() {
-    const asset=path=>new URL('../../assets/'+path,import.meta.url).href;
-    const sheet=(key,path,frameWidth,frameHeight)=>this.load.spritesheet(key,asset(path),{frameWidth,frameHeight});
-    sheet('hero-body-idle','characters/plague-doctor/body-idle.png',32,32);sheet('hero-body-walk','characters/plague-doctor/body-walk.png',32,32);
-    sheet('hero-cape-back-idle','characters/plague-doctor/cape-back-idle.png',32,32);sheet('hero-cape-back-walk','characters/plague-doctor/cape-back-walk.png',32,32);
-    sheet('hero-cape-front-idle','characters/plague-doctor/cape-front-idle.png',32,32);sheet('hero-cape-front-walk','characters/plague-doctor/cape-front-walk.png',32,32);
-    sheet('hero-hood-idle','characters/plague-doctor/hood-idle.png',32,32);sheet('hero-hood-walk','characters/plague-doctor/hood-walk.png',32,32);
-    sheet('monster-skeleton','monsters/skeleton-walk.png',32,36);sheet('monster-zombie','monsters/zombie-walk.png',32,32);
-    sheet('tile-grass','tiles/grass.png',32,32);sheet('tile-dirt','tiles/dirt.png',32,32);sheet('tile-dungeon','tiles/dungeon.png',32,32);sheet('tree-crown','tiles/treetop.png',80,96);
+    this.load.spritesheet('hero-body-idle',heroBodyIdle,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('hero-body-walk',heroBodyWalk,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('hero-cape-back-idle',heroCapeBackIdle,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('hero-cape-back-walk',heroCapeBackWalk,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('hero-cape-front-idle',heroCapeFrontIdle,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('hero-cape-front-walk',heroCapeFrontWalk,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('hero-hood-idle',heroHoodIdle,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('hero-hood-walk',heroHoodWalk,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('monster-skeleton',skeletonWalk,{frameWidth:32,frameHeight:36});
+    this.load.spritesheet('monster-zombie',zombieWalk,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('tile-grass',grassTiles,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('tile-dirt',dirtTiles,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('tile-dungeon',dungeonTiles,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('tree-crown',treeCrowns,{frameWidth:80,frameHeight:96});
   }
-
   create() {
     this.loadGame();
     this.makeTextures();
@@ -119,7 +138,6 @@ export class WorldScene extends Phaser.Scene {
     (data.buildings || []).forEach(b => this.drawBuilding(b));
     (data.trees || []).forEach(t => this.drawTree(t.x,t.y));
     (data.stairs || []).forEach(s => this.addLabel(s.x,s.y,'▥',0xe0c58b));
-    this.addGridOverlay(data.width,data.height);
     this.npcs = [];
     (data.npc || []).forEach(n => {
       const npc = this.add.circle(n.x*TILE+16,n.y*TILE+16,10,0xd0ad65).setStrokeStyle(2,0x382b1d);
@@ -342,7 +360,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   saveGame() {
-    try{localStorage.setItem(SAVE_KEY,JSON.stringify({player:this.player,skills:this.skills,skillTries:this.skillTries,bag:this.bag,kills:this.kills,questAccepted:this.questAccepted,questDone:this.questDone,mapId:this.mapId,gridX:Math.round((this.hero?.x-16)/TILE),gridY:Math.round((this.hero?.y-16)/TILE)}));}catch(e){}
+    const gridX=Math.round((this.hero?.x-16)/TILE),gridY=Math.round((this.hero?.y-16)/TILE);
+    this.savedGrid={x:gridX,y:gridY};this.savedMapId=this.mapId;
+    try{localStorage.setItem(SAVE_KEY,JSON.stringify({player:this.player,skills:this.skills,skillTries:this.skillTries,bag:this.bag,kills:this.kills,questAccepted:this.questAccepted,questDone:this.questDone,mapId:this.mapId,gridX,gridY}));}catch(e){}
   }
   loadGame() {
     try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(!s)return;Object.assign(this.player,s.player||{});Object.assign(this.skills,s.skills||{});Object.assign(this.skillTries,s.skillTries||{});this.bag=s.bag||this.bag;this.kills=s.kills||{};this.questAccepted=!!s.questAccepted;this.questDone=!!s.questDone;this.mapId=mapData.maps[s.mapId]?s.mapId:this.mapId;this.savedGrid={x:s.gridX,y:s.gridY};this.savedMapId=s.mapId;}catch(e){}
