@@ -53,8 +53,8 @@ export class WorldScene extends Phaser.Scene {
     this.load.spritesheet('hero-hood-walk',heroHoodWalk,{frameWidth:64,frameHeight:64});
     this.load.spritesheet('monster-skeleton',skeletonWalk,{frameWidth:64,frameHeight:64});
     this.load.spritesheet('monster-zombie',zombieWalk,{frameWidth:64,frameHeight:64});
-    this.load.spritesheet('tile-grass',grassTiles,{frameWidth:64,frameHeight:64});
-    this.load.spritesheet('tile-dirt',dirtTiles,{frameWidth:64,frameHeight:64});
+    this.load.spritesheet('tile-grass',grassTiles,{frameWidth:32,frameHeight:32});
+    this.load.spritesheet('tile-dirt',dirtTiles,{frameWidth:32,frameHeight:32});
     this.load.spritesheet('tree-crown',treeCrowns,{frameWidth:96,frameHeight:112});
   }
   create() {
