@@ -1,21 +1,38 @@
 # Créditos e licenças
 
-## Recursos próprios
-- Código provisório de cenário, personagem e interface: criado para o projeto Lendas RPG; arte temporária desenhada por código.
-- Nenhum sprite, mapa, nome, música ou efeito sonoro proprietário do Tibia foi incorporado.
+## OpenTibia Sprite Pack — sprites incorporados
+- Projeto: OpenTibia Sprite Pack, comunidade OpenTibia.
+- Repositório: https://github.com/peonso/opentibia_sprite_pack
+- Licença declarada pelo pacote: Creative Commons Attribution 4.0 International (CC BY 4.0).
+- Licença: https://creativecommons.org/licenses/by/4.0/
+- Lista completa de autores e colaboradores: [assets/otsp/AUTHORS.md](assets/otsp/AUTHORS.md).
+- Guia e contexto do pacote: [assets/otsp/GUIDE.md](assets/otsp/GUIDE.md).
+- Arquivos de arte incorporados sem modificação:
+  - `assets/otsp/creatures-01.png` — sprite sheet de criaturas.
+  - `assets/otsp/creatures-02.png` — sprite sheet de criaturas.
+  - `assets/otsp/tiles-01.png` — terrenos e pisos.
+  - `assets/otsp/nature-01.png` — vegetação, árvores e pedras.
+  - `assets/otsp/town-01.png` — objetos e elementos de cidade.
+  - `assets/otsp/walls-01.png` — paredes e estruturas.
+- Atribuição: créditos dos autores originais preservados em `assets/otsp/AUTHORS.md`; alterações e recortes feitos pelo projeto serão identificados na documentação de cada asset.
+- Observação: o pacote declara que suas contribuições devem ser originais e redistribuíveis sob CC BY 4.0. O projeto preserva a licença e os créditos do pacote; não usa sprites oficiais do Tibia.
 
-## Recursos avaliados — ainda não incorporados
-- **Universal LPC Spritesheet Character Generator** — https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator
-  - Licença das imagens: varia por camada; CC0, CC-BY, CC-BY-SA, OGA-BY e GPL podem aparecer no mesmo gerador.
-  - Obrigatório exportar e guardar os créditos individuais (CREDITS.csv) de cada composição. Evitar camadas GPL/CC-BY-SA quando não for possível cumprir suas condições de redistribuição.
-- **LPC Tile Atlas** — https://opengameart.org/content/lpc-tile-atlas
-  - Licença indicada na página consultada: CC-BY-SA 3.0 ou GPL 3.0. Confirmar a página original e o arquivo de atribuição incluído no download antes de incorporar.
-- **OpenTibia Sprite Pack** — https://github.com/peonso/opentibia_sprite_pack
-  - O repositório declara CC-BY 4.0 e inclui AUTHORS.md. Por cautela, nenhum sprite deste pacote foi incorporado nesta etapa: a origem e autorização individual de cada contribuição precisam ser confirmadas, pois a licença do repositório não substitui direitos de terceiros eventualmente presentes.
-- **Kenney** — https://kenney.nl/assets
-  - Muitos pacotes são CC0; a licença deve ser confirmada no pacote específico antes de usar.
-- **Kaetram Open** — https://github.com/Kaetram/Kaetram-Open
-  - Código sob MPL-2.0 e licença adicional OPL. O OPL exige link direto e créditos visíveis, além de manter o código aberto. Nenhum código ou asset foi copiado para Lendas RPG.
+## Universal LPC Spritesheet Character Generator — arquivos incorporados como referência/rascunho
+- Projeto: https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator
+- As imagens do gerador possuem licenças por camada (incluindo CC0, CC-BY, CC-BY-SA, OGA-BY e GPL); consultar as definições individuais antes de distribuir qualquer composição.
+- Os arquivos LPC adicionados em `assets/characters/plague-doctor/` são temporários e não serão usados na versão final até confirmar e documentar os créditos por camada.
+
+## LPC Tile Atlas — referência avaliada
+- https://opengameart.org/content/lpc-tile-atlas
+- Licença indicada na página: CC-BY-SA 3.0 ou GPL 3.0; não incorporado nesta versão.
+
+## Kenney — referência avaliada
+- https://kenney.nl/assets
+- Muitos pacotes são CC0; verificar a licença do pacote específico antes de incorporar.
+
+## Kaetram Open — referência técnica
+- https://github.com/Kaetram/Kaetram-Open
+- Código sob MPL-2.0 e licença adicional OPL; não foi copiado para o projeto.
 
 ## Política de inclusão
-Cada arquivo externo incorporado deverá ter autor, URL de origem, licença específica e eventuais modificações registrados aqui. A licença de um repositório não será presumida como autorização para conteúdo de terceiros sem comprovação.
+Cada asset externo deve manter autor, URL de origem, licença e modificações registrados. Não usar sprites, mapas, nomes, sons ou outros conteúdos proprietários do Tibia.
