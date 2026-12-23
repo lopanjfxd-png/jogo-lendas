@@ -311,7 +311,7 @@ export class WorldScene extends Phaser.Scene {
   layoutHud() {
     const w=this.scale.width,h=this.scale.height;
     this.hudBg.clear().fillStyle(0x111820,.96).fillRect(0,0,w,52).fillRect(0,h-88,w,88);
-    this.buttons.forEach((b,i)=>b.setPosition(w*(.28+i*.095),h-43));
+    this.buttons.forEach((b,i)=>b.setPosition(w*(.22+i*.085),h-43));
     this.joy.setPosition(54,h-44);this.joyDot.setPosition(54,h-44);
   }
 
