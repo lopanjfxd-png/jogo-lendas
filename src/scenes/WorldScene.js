@@ -25,6 +25,7 @@ export class WorldScene extends Phaser.Scene {
     this.moving = false;
     this.lastAttack = 0;
     this.lastSave = 0;
+    this.lastPursuit = 0;
     this.joyVector = {x:0,y:0};
   }
 
@@ -243,11 +244,17 @@ export class WorldScene extends Phaser.Scene {
     while(this.skillTries[skill]>=needed){this.skillTries[skill]-=needed;this.skills[skill]=(this.skills[skill]||0)+1;this.message='Skill '+progression.training.skills[skill].label+' aumentou para '+this.skills[skill]+'!';}
   }
 
+  nextStepToward(tx,ty) {
+    const px=Math.round((this.hero.x-16)/TILE),py=Math.round((this.hero.y-16)/TILE);
+    const candidates=[{x:px+Math.sign(tx-px),y:py},{x:px,y:py+Math.sign(ty-py)},{x:px+Math.sign(tx-px),y:py+Math.sign(ty-py)}];
+    return candidates.find(p=>!(p.x===px&&p.y===py)&&!this.isBlocked(p.x,p.y)&&!this.foes.some(m=>m.active&&m.gridX===p.x&&m.gridY===p.y))||null;
+  }
+
   attack() {
     const m=this.target;
     if(!m?.active){this.message='Toque em um monstro para selecioná-lo.';this.refreshHud();return;}
     const dx=m.gridX-Math.round((this.hero.x-16)/TILE),dy=m.gridY-Math.round((this.hero.y-16)/TILE);
-    if(Math.abs(dx)>1||Math.abs(dy)>1){this.moveQueue=[{x:m.gridX-(Math.sign(dx)),y:m.gridY-(Math.sign(dy))}];this.message='Aproximando do alvo...';this.refreshHud();return;}
+    if(Math.abs(dx)>1||Math.abs(dy)>1){const step=this.nextStepToward(m.gridX,m.gridY);if(step)this.moveQueue=[step];this.message='Perseguindo '+m.data.name+'...';this.refreshHud();return;}
     if(this.time.now-this.lastAttack<progression.combat.attackCooldownMs)return;
     this.lastAttack=this.time.now;
     const damage=progression.combat.playerDamage+Math.floor((this.skills.club-10)/3);
@@ -285,7 +292,7 @@ export class WorldScene extends Phaser.Scene {
     this.targetText=this.add.text(10,32,'',{fontSize:'11px',color:'#e4c88f'});this.hud.add(this.targetText);
     this.panelText=this.add.text(10,57,'',{fontSize:'11px',color:'#fff',backgroundColor:'#172018ee',padding:8,wordWrap:{width:280}});this.hud.add(this.panelText);
     this.buttons=[];
-    const defs=[['ATQ',()=>this.attack()],['MAG',()=>this.castSpell()],['VIDA',()=>this.usePotion('health_potion')],['MANA',()=>this.usePotion('mana_potion')],['BOLSA',()=>this.togglePanel('Inventário')],['BATALHA',()=>this.togglePanel('Batalha')],['SKILLS',()=>this.togglePanel('Skills')],['QUEST',()=>this.togglePanel('Missão')]];
+    const defs=[['ATQ',()=>this.attack()],['MAG',()=>this.castSpell()],['VIDA',()=>this.usePotion('health_potion')],['MANA',()=>this.usePotion('mana_potion')],['BOLSA',()=>this.togglePanel('Inventário')],['BATALHA',()=>this.togglePanel('Batalha')],['SKILLS',()=>this.togglePanel('Skills')],['EQUIP',()=>this.togglePanel('Equipamentos')],['QUEST',()=>this.togglePanel('Missão')]];
     defs.forEach(([label,fn])=>{const b=this.add.text(0,0,label,{fontSize:'10px',color:'#fff',backgroundColor:'#485b42',padding:{x:7,y:9}}).setOrigin(.5).setScrollFactor(0).setDepth(5001).setInteractive();b.on('pointerdown',fn);this.buttons.push(b);});
     this.joy=this.add.circle(0,0,35,0x111a20,.7).setStrokeStyle(2,0xb7aa91).setScrollFactor(0).setDepth(5001).setInteractive();
     this.joyDot=this.add.circle(0,0,12,0xd9c7a5).setScrollFactor(0).setDepth(5002);
@@ -315,6 +322,7 @@ export class WorldScene extends Phaser.Scene {
     let text='';
     if(this.panel==='Inventário')text='MOCHILA\n'+this.bag.map(i=>(items.find(a=>a.id===i.id)?.name||i.id)+' x'+i.count).join('\n');
     if(this.panel==='Batalha')text='BATALHA\n'+this.foes.filter(m=>m.active).map(m=>m.data.name+' ('+Math.max(0,m.data.hp)+' HP)').join('\n');
+    if(this.panel==='Equipamentos')text='EQUIPAMENTOS\\nMão: Espada enferrujada\\nCabeça: Capuz do Médico\\nArmadura: Manto simples\\nPernas: Calças de viajante\\nPés: Botas gastas';
     if(this.panel==='Skills')text='HABILIDADES\n'+Object.keys(this.skills).map(k=>k.toUpperCase()+': '+this.skills[k]+'  ('+(this.skillTries[k]||0)+' tentativas)').join('\n')+'\nTreine atacando, defendendo e usando magia.';
     if(this.panel==='Missão')text=this.questDone?'MISSÃO CONCLUÍDA\nA Curandeira agradece.':this.questAccepted?'PRIMEIRA CAÇADA\nRatos Sombrios: '+(this.kills.rat||0)+'/3':'Fale com a Curandeira para aceitar.';
     this.panelText.setText(text);this.panelText.setVisible(!!text);
@@ -332,6 +340,12 @@ export class WorldScene extends Phaser.Scene {
     this.foes.forEach(m=>{
       if(!m.active)return;
       const distance=Math.max(Math.abs(m.gridX-px),Math.abs(m.gridY-py));
+      if(distance>1 && distance<=6 && this.time.now-(m.data.lastMove||0)>=850 && !this.moving){
+        const sx=Math.sign(px-m.gridX),sy=Math.sign(py-m.gridY);
+        const choices=[{x:m.gridX+sx,y:m.gridY},{x:m.gridX,y:m.gridY+sy},{x:m.gridX+sx,y:m.gridY+sy}];
+        const next=choices.find(p=>!(p.x===px&&p.y===py)&&!this.isBlocked(p.x,p.y)&&!this.foes.some(o=>o!==m&&o.active&&o.gridX===p.x&&o.gridY===p.y));
+        if(next){m.data.lastMove=this.time.now;m.gridX=next.x;m.gridY=next.y;this.tweens.add({targets:m,x:next.x*TILE+16,y:next.y*TILE+16,duration:220,ease:'Linear'});}
+      }
       if(distance<=1 && this.time.now-(m.data.lastAttack||0)>=progression.combat.monsterAttackCooldownMs){
         m.data.lastAttack=this.time.now;
         this.player.hp=Math.max(0,this.player.hp-m.data.attack);
@@ -355,6 +369,12 @@ export class WorldScene extends Phaser.Scene {
     if(!this.moving && (dx||dy)){this.queueStep(dx,dy);this.joyVector={x:0,y:0};}
     if(!this.moving && this.moveQueue.length)this.moveToNextTile();
     this.updateMonsterCombat();
+    if(this.target?.active && !this.moving){
+      const px=Math.round((this.hero.x-16)/TILE),py=Math.round((this.hero.y-16)/TILE);
+      const d=Math.max(Math.abs(this.target.gridX-px),Math.abs(this.target.gridY-py));
+      if(d>1 && this.time.now-this.lastPursuit>260){this.lastPursuit=this.time.now;const step=this.nextStepToward(this.target.gridX,this.target.gridY);if(step)this.moveQueue=[step];}
+      else if(d<=1 && this.time.now-this.lastAttack>=progression.combat.attackCooldownMs)this.attack();
+    }
     if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE))this.attack();
     if(Phaser.Input.Keyboard.JustDown(this.keys.I))this.togglePanel('Inventário');
     if(Phaser.Input.Keyboard.JustDown(this.keys.B))this.togglePanel('Batalha');
