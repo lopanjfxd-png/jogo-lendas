@@ -103,8 +103,10 @@ export class WorldScene extends Phaser.Scene {
   createAnimations() {
     const directions=['down','left','up','right'],layers=['body','cape-back','cape-front','hood'];
     layers.forEach(layer=>directions.forEach((dir,row)=>this.anims.create({key:'hero-'+layer+'-'+dir,frames:this.anims.generateFrameNumbers('hero-'+layer+'-walk',{start:row*9,end:row*9+8}),frameRate:8,repeat:-1})));
-    this.anims.create({key:'skeleton-down',frames:this.anims.generateFrameNumbers('monster-skeleton',{start:0,end:8}),frameRate:6,repeat:-1});
-    this.anims.create({key:'zombie-down',frames:this.anims.generateFrameNumbers('monster-zombie',{start:0,end:8}),frameRate:6,repeat:-1});
+    directions.forEach((dir,row)=>{
+      this.anims.create({key:'skeleton-'+dir,frames:this.anims.generateFrameNumbers('monster-skeleton',{start:row*9,end:row*9+8}),frameRate:8,repeat:-1});
+      this.anims.create({key:'zombie-'+dir,frames:this.anims.generateFrameNumbers('monster-zombie',{start:row*9,end:row*9+8}),frameRate:8,repeat:-1});
+    });
   }
 
   createHero(x,y) {
@@ -375,7 +377,12 @@ export class WorldScene extends Phaser.Scene {
         const sx=Math.sign(px-m.gridX),sy=Math.sign(py-m.gridY);
         const choices=[{x:m.gridX+sx,y:m.gridY},{x:m.gridX,y:m.gridY+sy},{x:m.gridX+sx,y:m.gridY+sy}];
         const next=choices.find(p=>!(p.x===px&&p.y===py)&&!this.isBlocked(p.x,p.y)&&!this.foes.some(o=>o!==m&&o.active&&o.gridX===p.x&&o.gridY===p.y));
-        if(next){m.data.lastMove=this.time.now;m.gridX=next.x;m.gridY=next.y;this.tweens.add({targets:m,x:next.x*TILE+16,y:next.y*TILE+16,duration:220,ease:'Linear'});}
+        if(next){
+          m.data.lastMove=this.time.now;m.gridX=next.x;m.gridY=next.y;
+          const dir=Math.abs(sx)>Math.abs(sy)?(sx<0?'left':'right'):(sy<0?'up':'down');
+          m.bodySprite?.anims.play((m.data.id==='slime'?'zombie-':'skeleton-')+dir,true);
+          this.tweens.add({targets:m,x:next.x*TILE+16,y:next.y*TILE+16,duration:220,ease:'Linear'});
+        }
       }
       if(distance<=1 && this.time.now-(m.data.lastAttack||0)>=progression.combat.monsterAttackCooldownMs){
         m.data.lastAttack=this.time.now;
